@@ -26,10 +26,11 @@ public class InMemoryOrganizationRepository implements OrganizationRepository {
    default -> Comparator.comparing(EmployeeView::employeeId);
   };
   var found=rows.values().stream().filter(r->!r.status.equals("DEPARTED"))
-   .filter(r->r.view.displayName().contains(q.name()) && (q.departmentId().isEmpty() || r.view.departmentCode().equals(q.departmentId())) && r.task.contains(q.task()))
+   .filter(r->(q.exactName() ? r.view.displayName().equals(q.name()) : r.view.displayName().contains(q.name())) && (q.departmentId().isEmpty() || r.view.departmentCode().equals(q.departmentId())) && r.task.contains(q.task()))
    .map(Row::view).sorted(order.thenComparing(EmployeeView::employeeId)).toList();
   return new Page(found.stream().skip(q.offset()).limit(q.size()).toList(),found.size(),q.page(),q.size());
  }
+ public synchronized EmployeeView findByCode(String code) { var row=rows.get(code);return row==null||row.status.equals("DEPARTED")?null:row.view; }
  public List<Department> departments() { return SyntheticOrganizationFixture.departments(); }
  private void department(String code) { if(departments().stream().noneMatch(d->d.departmentCode().equals(code))) throw new ResponseStatusException(HttpStatus.BAD_REQUEST); }
  public synchronized void create(Create e,String actor) {

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.HttpExchange;
 import egovframework.example.auth.domain.*;
+import egovframework.example.ai.question.QuestionPlanPrompt;
 import java.io.StringWriter;
 import java.io.PrintWriter;
 import java.net.*;
@@ -90,7 +91,7 @@ class GeminiProviderNetworkTest {
         assertThat(result.text()).isEqualTo("Hello synthetic user"); assertThat(result.mock()).isFalse();
         var request = captured.get();
         assertThat(request.method()).isEqualTo("POST");
-        assertThat(request.uri().toString()).isEqualTo("/v1beta/models/gemini-2.5-flash-lite:generateContent");
+        assertThat(request.uri().toString()).isEqualTo("/v1beta/models/gemini-3.5-flash-lite:generateContent");
         assertThat(request.headers().getFirst("x-goog-api-key")).isEqualTo(KEY);
         assertThat(request.headers().getFirst("Authorization")).isNull();
         assertThat(request.headers().getFirst("Cookie")).isNull();
@@ -102,6 +103,20 @@ class GeminiProviderNetworkTest {
         assertThat(body.at("/generationConfig/candidateCount").asInt()).isEqualTo(1);
         assertThat(result.toString()).doesNotContain(result.text());
         assertThat(new ObjectMapper().writeValueAsString(result)).doesNotContain(result.text());
+        assertThat(calls).hasValue(1);
+    }
+    @Test void plannerSendsOnlyQuestionAndReceivesBoundedReadIntent() throws Exception {
+        String decision="{\"kind\":\"CONTACT\",\"query\":\"가상인사01\"}";
+        response.set(new ObjectMapper().writeValueAsString(Map.of("candidates",List.of(Map.of(
+                "finishReason","STOP","content",Map.of("role","model","parts",List.of(Map.of("text",decision))))))));
+        var result=provider().plan(ProviderConfigurationTest.actor(),
+                new QuestionPlanPrompt("가상인사 01 연락처",Duration.ofSeconds(2)));
+        assertThat(result.text()).isEqualTo(decision);
+        var sent=new ObjectMapper().readTree(capturedBody.get());
+        assertThat(sent.at("/contents/0/parts/0/text").asText()).contains("가상인사 01 연락처","CONTACT","DOCUMENT")
+                .doesNotContain(KEY,"emp001@bans.example","SELECT *");
+        assertThat(sent.at("/generationConfig/responseMimeType").asText()).isEqualTo("application/json");
+        assertThat(sent.at("/generationConfig/responseJsonSchema/properties/kind/enum").size()).isEqualTo(5);
         assertThat(calls).hasValue(1);
     }
 
@@ -212,6 +227,8 @@ class GeminiProviderNetworkTest {
         var reply=provider().grounded(ProviderConfigurationTest.actor(),prompt); assertThat(reply.text()).isEqualTo(quote);
         var wire=new ObjectMapper().readTree(capturedBody.get());
         assertThat(wire.at("/generationConfig/responseMimeType").asText()).isEqualTo("application/json");
+        assertThat(wire.at("/generationConfig/responseJsonSchema/type").asText()).isEqualTo("object");
+        assertThat(wire.at("/generationConfig/responseJsonSchema/required").size()).isEqualTo(2);
         assertThat(wire.at("/generationConfig/maxOutputTokens").asInt()).isEqualTo(64);
         assertThat(capturedBody.get()).contains("S1",excerpt).doesNotContain("documentId","employeeId","departmentId","title",KEY,"history");
         assertThat(calls).hasValue(1);

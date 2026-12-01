@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class AiQuestionController {
-    public record Examples(String notice, List<String> questions) { }
+    public record Examples(String notice, List<String> questions, boolean geminiEnabled) { }
     private final AiQuestionService service;
     private final CurrentSessionService sessions;
     private final QuestionPolicy policy;
@@ -24,7 +24,7 @@ public class AiQuestionController {
     }
     @GetMapping("/api/ai/questions/examples")
     public ApiResponse<Examples> examples(HttpServletRequest request, HttpServletResponse response) {
-        sessions.requireCurrent(request); noStore(response); return ApiResponse.of(new Examples(QuestionPolicy.NOTICE, policy.examples()));
+        sessions.requireCurrent(request); noStore(response); return ApiResponse.of(new Examples(QuestionPolicy.NOTICE, policy.examples(), service.geminiEnabled()));
     }
     @GetMapping(value="/ai/questions", produces=MediaType.TEXT_HTML_VALUE)
     public String page(HttpServletRequest request, HttpServletResponse response) {
@@ -34,7 +34,7 @@ public class AiQuestionController {
                 <title>가상 AI 근거 답변</title>
                 <style>body{font:16px system-ui;max-width:800px;margin:40px auto;padding:0 20px;color:#18243a;line-height:1.7}section{background:#f2f5fa;padding:24px;border-radius:12px}select,button{padding:10px;margin:12px 0}pre{white-space:pre-wrap}li{margin:8px 0}</style>
                 <h1>가상 AI 근거 답변</h1><section>
-                <p id="notice">질문 원문도 실제 AI 사용 시 Google로 전송될 수 있습니다. 실제 업무자료·개인정보·기밀을 입력하지 마세요.</p>
+                <p id="notice">질문 원문도 조회된 합성 직원 정보도 실제 AI 사용 시 Google로 전송될 수 있습니다. 실제 업무자료·개인정보·기밀을 입력하지 마세요.</p>
                 <label>검토된 가상 질문 <select id="question" disabled></select></label><br>
                 <label><input id="consent" type="checkbox"> 고지와 가상 예제 제한을 확인했습니다.</label><br>
                 <button id="send" disabled>질문하기</button><pre id="answer" role="status"></pre><ul id="facts"></ul><ul id="sources"></ul>
@@ -55,7 +55,6 @@ public class AiQuestionController {
                       headers:{'Content-Type':'application/json',[csrf.headerName]:csrf.token},body:JSON.stringify({question:choice.value})});
                     if(!response.ok){answer.textContent='요청을 처리할 수 없습니다. 권한·호출 제한을 확인해 주세요.';return;}
                     const data=(await response.json()).data;answer.textContent=data.answer;
-                    for(const fact of data.structuredFacts){const li=document.createElement('li');li.textContent=fact.displayName+' · '+fact.companyEmail+' · 내선 '+fact.extensionNo;facts.appendChild(li);}
                     for(const source of data.sources){const li=document.createElement('li'),link=document.createElement('a');link.textContent=source.title;link.href=source.url;li.appendChild(link);sources.appendChild(li);}
                   }catch{answer.textContent='요청을 처리할 수 없습니다.';}finally{button.disabled=false;}
                 };

@@ -8,7 +8,7 @@ public record AiQuestionEvent(String actorEmployeeCode, Model model, AnswerKind 
     public enum Outcome { SUCCESS, DENIED, ERROR }
     public AiQuestionEvent {
         if ((actorEmployeeCode != null && !actorEmployeeCode.matches("EMP-[0-9]{3,10}")) || model == null || answerKind == null || outcome == null
-                || toolCalls < 0 || toolCalls > 4 || providerCalls < 0 || providerCalls > 1 || elapsedMillis < 0 || elapsedMillis > 60000) {
+                || toolCalls < 0 || toolCalls > 4 || providerCalls < 0 || providerCalls > 2 || elapsedMillis < 0 || elapsedMillis > 60000) {
             throw new IllegalArgumentException("AI_QUESTION_AUDIT_INVALID");
         }
     }

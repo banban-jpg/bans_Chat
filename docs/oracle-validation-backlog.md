@@ -349,3 +349,37 @@ The `emp001` sign-in report revealed a login identifier mismatch, now corrected 
 ## Consolidated local settings (2026-11-10)
 
 2026-11-10 PASS: Oracle local connection sourced from Git-ignored `.env`; login and employee directory smoke checks passed on port 8080. Remaining integration checks unchanged.
+
+## 2026-11-17 AI 질문 Oracle 검증
+
+PASS: Oracle 문서 검색·버전 조회·외부 반출 허가 읽기(`DocumentSearchServiceOracleIT` 1건). 기존 버전 SQL의 `AS number`는 ORA-00923 FAIL이었고 `AS "number"`로 수정 후 PASS다. PASS: `AiQuestionOracleIT`가 트랜잭션 내 연차 문서, 출장비 담당자, 가상인사02 연락처를 Oracle 서비스로 조회했다(1건, Mock Provider 사용). PASS: `AiQuestionLiveOracleIT`가 동일 Oracle 근거를 실제 Gemini로 전송해 정확한 객체 인용을 검증했다(1건). PASS: 8080 HTTP EMP-002 로그인과 연차/연락처 응답 유형 확인. 기존 별도 `DocumentSearchOracleIT`의 DOC-003 grant 단언은 현재 seed 상태에서 FAIL이며 이 검증으로 통과 처리하지 않는다.
+
+## 2026-11-17 기본 실행 클래스패스
+
+FAIL → PASS: Spring 기본 Oracle 프로필과 Maven 비활성 `oracle` 프로필의 불일치로 `target/classes` 실행에서 `ORACLE_JDBC_DRIVER_MISSING`이 재현됐다. Maven `oracle` 프로필 기본 활성화 후 프로필 인자 없는 `spring-boot:run`에서 실제 Oracle 연결 확인과 `/api/health` HTTP 200을 확인했다. 일반 `test` 프로필 297건은 Oracle 연결 없이 통과했다. Eclipse UI에서 Maven 클래스패스 갱신 후 재실행은 **BLOCKED**(UI 접근 시간 초과)이며, 필요 시 Maven > Update Project가 필요하다.
+
+## 2026-11-17 자연스러운 연락처 질문
+
+PASS: `AiQuestionOracleIT`가 `가상인사02 연락처 알려줘`를 실제 Oracle 직원 조회로 처리해 `STRUCTURED`, `EMP-002`, `emp002@bans.example`을 확인했다(1 통합 테스트, 실패·오류 0). `bans.ai.provider=mock`은 통합 테스트 프로세스에만 지정했고, 이 연락처 경로의 Gemini 호출은 없다. 실제 8080 UI 재실행은 NOT_RUN이다.
+
+## 2026-11-17 Gemini 계획 기반 조회
+
+PASS: 명시적 `AiQuestionOracleIT` 2건에서 실제 Oracle 직원 코드 조회와 문서 권한 조회를 검증했다. 모델 출력은 테스트 가짜 계획으로 제공했다. PASS: 별도 실제 Gemini 연락처·문서 계획 호출. PASS: 임시 18080 로그인 HTTP 전체 경로에서 연락처는 Oracle EMP-001, 문서는 현재 권한의 출처 1건으로 답변했다. 임시 서버를 종료했고 8080은 닫힌 상태다. 기존 별도 Oracle 통합 테스트의 알려진 실패 상태는 변경하지 않는다.
+
+## 2026-12-01 AI 직원·팀 조회
+
+**BLOCKED: ORACLE_26AI_NOT_INSTALLED** (프로젝트의 Oracle 검증 불가 표기). 이 PC에는 Oracle Free가 설치되어 있다. 실제 장애는 JDBC 접속 불가이며, 정지된 리스너의 시작을 시도한 후에도 다시 정지 상태로 확인됐다. `-Poracle,oracle-it -Dbans.ai.provider=mock -Dit.test=AiQuestionOracleIT`에서 테스트 2건 모두 컨텍스트 초기화 오류. 리스너 복구 후 이름 동등 조건, 내선·이메일, 부서 목록 및 담당자 단언을 재실행해야 한다.
+
+## 2026-12-01 localhost 8080 복구
+
+앞선 ORACLE_26AI_UNAVAILABLE 원인은 이전 DHCP IP(192.168.1.65)의 리스너/접속 설정이었다. 로컬 Oracle 설정과 Git 제외 .env를 loopback으로 수정하고 DB 서비스를 재등록해 복구했다. localhost:8080/ HTTP 200, AiQuestionOracleIT 2건 PASS. 다른 Oracle 검증 항목은 기존 기록을 따른다. 서버와 Oracle 리스너는 실행 상태다.
+
+## 2026-12-01 자연어 표현 확장
+
+실 Gemini 경로는 합성 직원·부서·업무를 지칭하는 질문에 대해 오타·동의어·어순을 모델이 해석한다. 모델의 kind/query/fields를 고정 문장 파서와 대조하던 제한을 제거했다. 허용된 조회 종류, 필드 enum, 입력 길이, 바인드 파라미터, 현재 세션·ACL 및 조회 결과 재확인은 서버에서 검사한다. 일반 연락처와 특정 필드의 응답은 모델 계획을 적용한다. Mock은 기존 로컬 문구 경로다. 실 모델에 전달되는 표현 범위가 넓어졌으므로 가상 데이터만 질문해야 한다. 이번 실 Gemini 호출과 오타별 Oracle 통합 검증은 NOT_RUN이며, 모델 대역을 통한 오타·동의어 경로를 회귀 테스트한다.
+
+## 2026-12-01 Gemini SQL 생성과 결과 답변
+
+PASS. DirectorySqlOracleIT 3건과 AiSqlQuestionLiveOracleIT 1건이 명시적 oracle,oracle-it에서 통과했다. 실제 Gemini가 SQL을 작성하고 Oracle이 실행한 합성 결과를 Gemini가 답변으로 가공한 것을 확인했다. 읽기 전용 트랜잭션과 바인드 값, 합성 원본 전체 일치 필터를 적용했다. 기존 다른 Oracle 검증 항목은 해당 기록을 따른다.
+
+PASS (최종 실행). 추가 연락처 값 검증과 전송 고지 반영 후 질문/SQL API·Workbench 29건 PASS 및 Oracle JAR 패키징 PASS. 8080 재시작 후 실제 HTTP 로그인 200, 합성 이메일 질문 200/STRUCTURED 및 현재 회사 이메일 포함을 원문 출력 없이 확인했다. 상태 API 200. 테스트 세션은 로그아웃했고 서버는 실행 중이다. 이 HTTP 질문은 실제 Gemini SQL 생성·답변 생성 2회를 사용했다.

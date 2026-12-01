@@ -14,6 +14,7 @@ public class OrganizationService {
  private void active(SessionActor actor) { if(actor==null || !actor.activeEmployee()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED); }
  private void admin(SessionActor actor) { active(actor); if(!actor.has(SecurityRole.ACCOUNT_ADMIN)) throw new ResponseStatusException(HttpStatus.FORBIDDEN); }
  public Page search(SessionActor actor,Search q) { active(actor); validate(q); return repository.search(q); }
+ public EmployeeView findByCode(SessionActor actor,String code) { active(actor);if(code==null||!code.matches("EMP-[0-9]{3,10}"))bad();return repository.findByCode(code); }
  public List<Department> departments(SessionActor actor) { active(actor); return repository.departments(); }
  /** Only unchanged canonical invented public fields may cross the external AI boundary. */
  public List<EmployeeView> syntheticForExternalAi(SessionActor actor,Search q) {

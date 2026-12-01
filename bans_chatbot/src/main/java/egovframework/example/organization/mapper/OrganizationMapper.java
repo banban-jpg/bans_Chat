@@ -5,6 +5,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Param;
 public interface OrganizationMapper {
  List<EmployeeView> search(Search q);
+ EmployeeView findByCode(@Param("id") String employeeCode);
  long count(Search q);
  List<Department> departments();
  State state(@Param("id") String id);

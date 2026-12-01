@@ -402,7 +402,7 @@ Default application profile is now `oracle`; `scripts/local.ps1 -Action build` i
 
 실제 키는 Git 제외 파일 `bans_chatbot/.env`의 `GOOGLE_API_KEY=` 뒤에 저장한다. 이 파일은 Oracle 프로필이 모듈 작업 디렉터리에서 자동 읽는다. `.env.example`에는 실제 키를 쓰지 않는다. 기본 `bans.ai.provider=mock`에서는 키가 있어도 외부 호출이 없다.
 
-실제 Gemini를 켜려면 본인의 프로젝트 무료 티어, 모델 접근과 외부 전송 조건을 확인한 뒤 같은 `.env`에서 `bans.ai.provider=gemini`, `bans.ai.model=gemini-2.5-flash-lite`, `bans.ai.external-transfer-acknowledged=true`, `bans.ai.free-tier-confirmed=true`로 지정한다. 기존 서버를 종료하고 `./scripts/local.ps1 -Action run`으로 다시 시작한다. 스크립트는 `gemini` 설정일 때 `oracle,gemini-live` 프로필을 선택한다. 키와 조건이 없거나 잘못되면 시작에 실패한다. 자유 입력 AI 채팅은 구현되어 있지 않고 검토된 가상 질문만 처리한다.
+실제 Gemini를 켜려면 본인의 프로젝트 무료 등급, 모델 접근과 외부 전송 조건을 확인한 뒤 같은 `.env`에서 `bans.ai.provider=gemini`, `bans.ai.model=gemini-3.5-flash-lite`, `bans.ai.external-transfer-acknowledged=true`, `bans.ai.free-tier-confirmed=true`로 지정한다. 기존 서버를 종료하고 `./scripts/local.ps1 -Action run`으로 다시 시작한다. 스크립트는 `gemini` 설정일 때 `oracle,gemini-live` 프로필을 선택한다. 키와 조건이 없거나 잘못되면 시작에 실패한다. 자유 입력 AI 채팅은 구현되어 있지 않고 검토된 가상 질문만 처리한다. 신규 Free Tier 키로 2.5 모델 생성은 HTTP 404였고 3.5 Flash-Lite 생성은 HTTP 200이었다.
 
 ## Consolidated local settings (2026-11-10)
 
@@ -412,3 +412,49 @@ Default application profile is now `oracle`; `scripts/local.ps1 -Action build` i
 ## Chat UI redesign (2026-11-10)
 
 2026-11-10: Chat screen redesign is deployed in the Oracle JAR on loopback port 8080. IDs used by existing API/STOMP handlers are preserved. Desktop and narrow-screen CSS are included. Browser screenshot inspection was blocked by an unavailable browser access host; live HTTP and focused tests passed.
+
+## 2026-11-17 AI 질문 복구
+
+현재 127.0.0.1:8080 서버는 `oracle,gemini-live` 프로필의 새 빌드로 실행 중이다. `연차 신청 절차`는 Oracle 문서 검색과 반출 허가 확인 후 실제 Gemini의 구조화 JSON 인용을 검증하여 `DOCUMENT`로 답한다. `가상인사02 연락처`는 Oracle 직원 DB를 직접 두 번 조회해 `STRUCTURED`로 답하며 모델 호출은 0회다. EMP-002 로그인과 두 POST 요청 모두 HTTP 200으로 확인했다. 각 질문은 화면의 추천 질문과 확인란을 이용해 재현할 수 있다. 실호출 한도는 `.env`의 무료 티어 제한을 따른다.
+
+## 2026-11-17 AI 탭 대화형 UI
+
+워크벤치의 AI 질문 탭은 말풍선 이력, 추천 질문 칩, 하단 입력창, 답변 중 표시, DB 사실/문서 출처 버튼을 제공한다. 추천 질문을 누르면 입력창이 채워지고 Enter로 전송한다(Shift+Enter 줄바꿈). 확인란은 전송 전 체크해야 한다. 화면에서 이어 보이는 대화는 현재 탭의 표시일 뿐 각 API 요청은 질문 하나만 포함한다. 로그아웃·세션 만료·페이지 종료 시 표시 내용을 지운다. Oracle/Gemini 동작과 서버 정책은 바뀌지 않았다.
+
+## 2026-11-17 Eclipse 직접 실행 오류 수정
+
+사용자의 `target/classes` 실행 로그에서 `ORACLE_JDBC_DRIVER_MISSING`이 발생했다. 프로필 인자 없는 Maven `spring-boot:run`으로 동일 오류를 재현한 뒤 `pom.xml`의 `oracle` 프로필을 기본 활성화했다. `application.properties` 기본 Spring 프로필은 `oracle,gemini-live`이고 HTTP는 127.0.0.1:8080에 바인딩한다. `.env`의 Gemini 키와 활성화 설정이 없다면 실 Provider는 시작되지 않는다. 수정 후 같은 Maven 명령으로 Oracle 연결과 전체 앱 기동, `/api/health` HTTP 200 및 메인 화면 HTTP 200을 확인했다. Eclipse에서 이전 Maven 클래스패스를 캐시했다면 프로젝트의 **Maven > Update Project**를 한 번 실행해야 한다. Eclipse UI 조작은 접근 실패로 직접 검증하지 못했다.
+
+## 2026-11-17 문서 화면 개선
+
+문서 탭은 이제 `문서 찾기`, `새 문서 작성`, `문서 관리`로 나뉜다. 검색 결과와 본문을 나란히 읽을 수 있고 모바일에서는 세로로 배치된다. 작성 후 문서 코드가 관리 화면에 자동 입력되며, 선택한 작업에 필요한 직원 코드·권한·본문 필드만 보인다. 검토자에게 읽기와 승인 권한을 부여한 뒤 검토를 요청하는 순서를 화면에서 확인할 수 있다. 신규 문서는 외부 AI 전송이 허용되지 않는다. API와 권한 정책은 변경하지 않았다.
+
+## 2026-11-17 자연스러운 연락처 질문
+
+`가상인사02 연락처 알려줘`와 한정된 공손한 변형이 이제 연락처 질문으로 인식된다. 서버는 현재 직원 DB에서 정확한 이름 한 명을 조회해 회사 이메일과 내선으로 답한다. Gemini 호출은 이 경로에 없다. 추천 질문과 입력 예시도 같은 문장으로 변경했다. 8080 서버는 이 작업에서 시작하지 않았다. 새 빌드가 반영되려면 사용자가 실행 중인 서버를 재시작해야 한다.
+
+## 2026-11-17 모든 AI 질문의 Gemini 의도 분류
+
+현재 실 Gemini 모드에서는 AI 탭의 모든 질문이 한 번씩 Gemini에 전송된다. Gemini가 조회 종류와 검색어를 선택하고, 서버가 Oracle 조직/문서 서비스에서 로그인 사용자에게 허용된 행만 읽어 답변한다. 예: `가상인사 01 연락처`, `EMP-002 연락처`, `연차 신청 절차`. 답변이 `UNANSWERABLE`이면 미지원 질문, 검색 결과 0건/여러 건, 권한 거부 또는 모델 출력 거부를 구분해 노출하지 않는다. 실제 개인정보·기밀 질문은 외부 전송되므로 입력하지 않는다. `.env`에서 실 Provider가 활성화돼 있어야 하며 화면에 `Gemini 모드`가 표시된다. `Mock 시연` 표시라면 이 경로가 아니다. 기존 실행 중인 서버를 재시작해야 새 코드가 적용된다.
+
+## 2026-12-01 AI 직원·팀 조회
+
+AI 탭에서 개인의 전화번호·내선·회사 이메일, 특정 팀과 우리 팀의 명단, 업무 담당자를 물을 수 있다. 우리 팀은 현재 세션의 부서로 결정한다. 단건이 모호하면 사번을 요청한다. 팀은 사번순 최대 100명을 표시하며 더 있으면 전체 건수를 안내한다. 실 Gemini에는 보호된 합성 질문만 전송한다. 검증 상태는 test-status.md의 같은 날짜 항목을 따른다.
+
+## 2026-12-01 localhost 8080 복구
+
+앞선 ORACLE_26AI_UNAVAILABLE 원인은 이전 DHCP IP(192.168.1.65)의 리스너/접속 설정이었다. 로컬 Oracle 설정과 Git 제외 .env를 loopback으로 수정하고 DB 서비스를 재등록해 복구했다. localhost:8080/ HTTP 200, AiQuestionOracleIT 2건 PASS. 다른 Oracle 검증 항목은 기존 기록을 따른다. 서버와 Oracle 리스너는 실행 상태다.
+
+## 2026-12-01 일반 연락처 계획 호환
+
+`emp002 연락처좀 알려줘`는 EMP-002로 정상 해석된다. Gemini가 일반 연락처의 fields를 EMAIL/EXTENSION으로 명시한 경우 기존 빈 배열 계약과 불일치해 응답을 거절하던 경로를 수정했다. 개인 일반 연락처는 허용된 필드의 명시도 수락하며, 이메일 등 특정 항목 질문의 필드 검증은 유지한다. 대상 사번 정규화 안내를 Provider prompt에 추가했다. 관련 오프라인 92건 PASS, 실패·오류·건너뜀 0. 실 Gemini 원문은 보관하지 않으므로 사용자 개별 실패의 실제 계획 내용은 미확인이다.
+
+## 2026-12-01 자연어 표현 확장
+
+실 Gemini 경로는 합성 직원·부서·업무를 지칭하는 질문에 대해 오타·동의어·어순을 모델이 해석한다. 모델의 kind/query/fields를 고정 문장 파서와 대조하던 제한을 제거했다. 허용된 조회 종류, 필드 enum, 입력 길이, 바인드 파라미터, 현재 세션·ACL 및 조회 결과 재확인은 서버에서 검사한다. 일반 연락처와 특정 필드의 응답은 모델 계획을 적용한다. Mock은 기존 로컬 문구 경로다. 실 모델에 전달되는 표현 범위가 넓어졌으므로 가상 데이터만 질문해야 한다. 이번 실 Gemini 호출과 오타별 Oracle 통합 검증은 NOT_RUN이며, 모델 대역을 통한 오타·동의어 경로를 회귀 테스트한다.
+
+## 2026-12-01 Gemini SQL 생성과 결과 답변
+
+실 Gemini + Oracle의 직원 질문은 모델 SQL 생성 → 검증된 SELECT 실행 → 조회 결과 외부 전달 → 모델 답변 작성 → 현재 세션/DB 재확인 순서다. `emp002 전ㅂㄴㄴ번 뭐지`를 실제 Gemini 2회와 실제 Oracle로 검증했고 현재 내선 포함 응답을 확인했다. 대상은 합성 직원 디렉터리이며 문서는 기존 권한 검색을 사용한다. 질문당 모델 요청 2회를 사용하므로 기본 분당 2회·하루 20회 설정에서는 각각 분당 1질문·하루 최대 10질문이 된다. 실패한 모델 요청도 호출 한도를 소비한다.
+
+PASS (최종 실행). 추가 연락처 값 검증과 전송 고지 반영 후 질문/SQL API·Workbench 29건 PASS 및 Oracle JAR 패키징 PASS. 8080 재시작 후 실제 HTTP 로그인 200, 합성 이메일 질문 200/STRUCTURED 및 현재 회사 이메일 포함을 원문 출력 없이 확인했다. 상태 API 200. 테스트 세션은 로그아웃했고 서버는 실행 중이다. 이 HTTP 질문은 실제 Gemini SQL 생성·답변 생성 2회를 사용했다.

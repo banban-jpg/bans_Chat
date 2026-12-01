@@ -3,9 +3,15 @@ import java.util.List;
 import jakarta.validation.constraints.*;
 public final class DirectoryModels {
  private DirectoryModels() {}
+ @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
  public record EmployeeView(String employeeId, String displayName, String departmentCode, String jobTitle, String companyEmail, String extensionNo) {}
  public record Page(List<EmployeeView> items, long total, int page, int size) {}
- public record Search(String name, String departmentId, String task, int page, int size, String sort) { public int offset() { return page * size; } }
+ public record Search(String name, String departmentId, String task, int page, int size, String sort, boolean exactName) {
+  public Search(String name, String departmentId, String task, int page, int size, String sort) {
+   this(name, departmentId, task, page, size, sort, false);
+  }
+  public int offset() { return page * size; }
+ }
  public record Create(@NotBlank @Pattern(regexp="EMP-[0-9]{3,10}") String employeeId,
    @NotBlank @Size(max=100) String displayName, @NotBlank @Pattern(regexp="D[0-9]{2}") String departmentId,
    @NotBlank @Size(max=100) String jobTitle, @NotBlank @Email @Size(max=200) @Pattern(regexp="[^@\\s]+@bans\\.example") String companyEmail,

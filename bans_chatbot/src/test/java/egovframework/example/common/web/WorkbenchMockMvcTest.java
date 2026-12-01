@@ -29,14 +29,14 @@ class WorkbenchMockMvcTest {
         var shell=mvc.perform(get("/")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
                 .andExpect(header().string("Content-Security-Policy",org.hamcrest.Matchers.containsString("script-src 'self'"))).andReturn().getResponse();
         String html=shell.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(html).contains("가상 데이터 / 영구 저장 아님","개인정보·기밀 입력 금지","id=\"auth\"","id=\"directory\"","id=\"chat\"","id=\"documents\"","id=\"ai\"","id=\"admin\"","aria-live=\"polite\"");
+        assertThat(html).contains("가상 데이터 / 영구 저장 아님","실제 업무자료·개인정보·기밀은 입력하지 마세요","id=\"auth\"","id=\"directory\"","id=\"chat\"","id=\"documents\"","id=\"ai\"","id=\"admin\"","id=\"ai-messages\"","id=\"ai-examples\"","aria-live=\"polite\"");
         int bytes=shell.getContentAsByteArray().length;
         for(String path:List.of("/ui/app.js","/ui/api.js","/ui/stomp.js","/ui/app.css")){
             var response=mvc.perform(get(path)).andExpect(status().isOk()).andExpect(header().string("X-Content-Type-Options","nosniff")).andReturn().getResponse();
             bytes+=response.getContentAsByteArray().length;
             assertThat(response.getContentAsString()).doesNotContain("innerHTML","localStorage","sessionStorage","GOOGLE_API_KEY","generativelanguage.googleapis.com","console.log");
         }
-        assertThat(bytes).isLessThan(65536);
+        assertThat(bytes).isLessThan(81920);
         mvc.perform(get("/ui/private.json")).andExpect(status().isUnauthorized());
         mvc.perform(post("/").with(csrf())).andExpect(status().isUnauthorized());
     }

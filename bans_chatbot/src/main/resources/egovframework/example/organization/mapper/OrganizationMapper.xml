@@ -4,7 +4,10 @@
  <sql id="fromFilter">
  FROM employee e JOIN department d ON d.department_id=e.department_id
  WHERE e.employment_status &lt;&gt; 'DEPARTED'
- <if test="name != ''">AND INSTR(e.display_name, #{name}) &gt; 0</if>
+ <choose>
+  <when test="exactName">AND e.display_name = #{name}</when>
+  <when test="name != ''">AND INSTR(e.display_name, #{name}) &gt; 0</when>
+ </choose>
  <if test="departmentId != ''">AND d.department_code = #{departmentId}</if>
  <if test="task != ''">AND INSTR(e.duty_summary, #{task}) &gt; 0</if>
  </sql>
@@ -14,6 +17,12 @@
  <include refid="fromFilter"/>
  ORDER BY <choose><when test="sort == 'name'">NLSSORT(e.display_name, 'NLS_SORT=BINARY'),</when><when test="sort == 'departmentId'">d.department_code,</when></choose> e.employee_code
  OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+ </select>
+ <select id="findByCode" resultType="egovframework.example.organization.dto.DirectoryModels$EmployeeView">
+ SELECT e.employee_code AS employeeId, e.display_name AS displayName, d.department_code AS departmentCode,
+ e.job_title AS jobTitle, e.company_email AS companyEmail, e.extension_no AS extensionNo
+ FROM employee e JOIN department d ON d.department_id=e.department_id
+ WHERE e.employee_code=#{id} AND e.employment_status &lt;&gt; 'DEPARTED'
  </select>
  <select id="count" resultType="long">SELECT COUNT(e.employee_id) <include refid="fromFilter"/></select>
  <select id="departments" resultType="egovframework.example.organization.domain.Department">

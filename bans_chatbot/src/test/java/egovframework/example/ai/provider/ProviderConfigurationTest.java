@@ -33,10 +33,13 @@ class ProviderConfigurationTest {
             ready().withPropertyValues("spring.profiles.active=" + profile).run(context -> assertThat(context).hasFailed());
         }
         for (String missing : new String[]{"bans.ai.external-transfer-acknowledged=false", "bans.ai.free-tier-confirmed=false",
-                "bans.ai.model=gemini-2.5-flash", "bans.ai.model=gemini-pro", "GOOGLE_API_KEY="}) {
+                "bans.ai.model=gemini-2.5-flash-lite", "bans.ai.model=gemini-2.5-flash",
+                "bans.ai.model=gemini-pro", "GOOGLE_API_KEY="}) {
             ready().withPropertyValues(missing).run(context -> assertThat(context).hasFailed());
         }
         ready().run(context -> assertThat(context).hasNotFailed().hasSingleBean(ChatProvider.class));
+        ready().withPropertyValues("GOOGLE_API_KEY=VALID.KEY_FORMAT")
+                .run(context -> assertThat(context).hasNotFailed().hasSingleBean(ChatProvider.class));
     }
 
     @Test void invalidBudgetsAndTimeoutsFailBeforeTransportCreation() {
@@ -60,7 +63,7 @@ class ProviderConfigurationTest {
 
     private ApplicationContextRunner ready() {
         return runner.withPropertyValues("spring.profiles.active=gemini-live", "bans.ai.provider=gemini",
-                "bans.ai.model=gemini-2.5-flash-lite", "bans.ai.external-transfer-acknowledged=true",
+                "bans.ai.model=gemini-3.5-flash-lite", "bans.ai.external-transfer-acknowledged=true",
                 "bans.ai.free-tier-confirmed=true", "GOOGLE_API_KEY=FAKE_TEST_ONLY");
     }
 }

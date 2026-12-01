@@ -2,6 +2,8 @@
 
 현재는 Java 21/eGovFrame 5.0.0/Boot 3.5.6의 단일 Maven 모듈 `bans_chatbot`이다. 루트 bootstrap은 EgovBootApplication, 업무 코드는 도메인별로 둔다. 공용 shell은 Thymeleaf GET /와 정적 JS/CSS다. 아래 최신 표가 현재 구현이며 이 문서 뒤의 STEP별 설명은 당시 이력이다.
 
+2026-11-17 현재 기본 Maven 실행은 `oracle` 프로필을 자동 활성화해 `ojdbc17`을 런타임 클래스패스에 포함한다. 기본 Spring 프로필은 `oracle,gemini-live`이며, 실제 Gemini 선택은 Git 제외 `.env`의 `bans.ai.provider=gemini`, 키와 전송·무료 등급 확인 설정을 추가로 요구한다. 일반 테스트는 명시적 `test` 프로필로 Oracle·Gemini 연결을 하지 않는다.
+
 | 도메인 | 현재 경로/책임 |
 |---|---|
 | auth | Spring Security 서버 세션/CSRF, BCrypt 로그인·활성화/관리자 발급, 매 HTTP/AI 호출의 현재 계정·역할·credentials version. Oracle 최초 관리자 bootstrap은 미구현. |
@@ -47,7 +49,7 @@ When a secured domain API is added, its Controller calls its Service; the Servic
 | `oracle` | Explicit Oracle Thin JDBC URL, user, password required from environment; Oracle-only DataSource opens and checks a connection during startup; no mock adapter |
 | `oracle-it` | Must accompany `oracle`; profile guard rejects it alone; reserved for explicit DB integration tests |
 
-The Maven `oracle` profile adds `ojdbc17` only to an explicit Oracle build. The ordinary Maven build has no Oracle JDBC driver dependency and makes no Oracle connection. `oracleIntegrationTest.cmd` checks required environment variables and invokes Maven profiles `oracle,oracle-it` with Failsafe. Ordinary Surefire excludes both `*OracleIT` names and the `oracle-integration` JUnit tag. There is no H2 or fallback database. No SQL initializer runs in `test`, `local-mock`, or `oracle`.
+At STEP 02 the Maven `oracle` profile added `ojdbc17` only to an explicit Oracle build. The 2026-11-17 default activation above now includes that driver for the Oracle-first IDE launch. `oracleIntegrationTest.cmd` invokes Maven profiles `oracle,oracle-it` with Failsafe. Ordinary Surefire explicitly selects `test` and excludes both `*OracleIT` names and the `oracle-integration` JUnit tag. There is no H2 or fallback database. No SQL initializer runs in `test` or `oracle`.
 
 The default `/health` reports process health only. `/api/health` demonstrates the `{ "data": ... }` contract, still without database readiness semantics. `/api/demo/employees` is available only under `local-mock`, now requires an active server session, and demonstrates Controller to Service to in-memory domain port with invented records; it is absent in `oracle`. A Spring Security filter chain, persisted session/login, WebSocket/STOMP, real Gemini transport, and Oracle schema remain later-step work. The mock AI adapter has no HTTP client and returns a fixed synthetic answer without forwarding the question.
 

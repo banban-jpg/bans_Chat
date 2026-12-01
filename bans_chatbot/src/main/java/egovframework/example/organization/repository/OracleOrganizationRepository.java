@@ -18,6 +18,7 @@ public class OracleOrganizationRepository implements OrganizationRepository {
  public OracleOrganizationRepository(OrganizationMapper mapper,PersonnelAuditMapper audit) { this.mapper=mapper; this.audit=audit; }
  private void record(PersonnelEvent event) { if(audit.insert(event)!=1) throw new IllegalStateException("PERSONNEL_AUDIT_REQUIRED"); }
  public Page search(Search q) { return new Page(mapper.search(q),mapper.count(q),q.page(),q.size()); }
+ public EmployeeView findByCode(String employeeCode) { return mapper.findByCode(employeeCode); }
  public List<Department> departments() { return mapper.departments(); }
  public State state(String id) { return mapper.state(id); }
  @Transactional public void create(Create e,String actor) {

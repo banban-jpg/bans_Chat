@@ -1,5 +1,7 @@
 # API contract
 
+2026-11-17 유지보수: 실 Gemini Provider는 Free Tier 확인, 외부 전송 확인, `gemini-live` 프로필과 `gemini-3.5-flash-lite` 모델이 있어야 활성화된다. 신규 Free Tier 키에서 기존 2.5 Flash-Lite 생성은 404, 3.5 Flash-Lite 생성은 200이었다. API 경로·응답 계약은 변경되지 않았다.
+
 ## STEP 19 현재 매핑 전수 확인
 
 현재 source annotation과 runtime mapping39개를 대조했다. JSON REST36(GET15/POST16/PUT2/PATCH2/DELETE1), HTML3(GET3)이며 MVC 전체GET18이다. 정적4개와 WS/STOMP6개는 별도다. `/api/demo/employees`는 local-mock에만 존재한다. 경로/DTO/인증 계약 변경은 없다.
@@ -168,7 +170,7 @@ Additional safe error codes: 400 `AI_TOOL_INPUT_INVALID`, 429 `AI_TOOL_LIMIT`, 4
 | Method / path | Contract |
 |---|---|
 | `POST /api/ai/questions` | Active current session + CSRF + application/json; `{question}`. Returns the data envelope below, no-store. |
-| `GET /api/ai/questions/examples` | Active session; `{notice,questions:[string]}` under data, fixed reviewed synthetic examples, no-store. |
+| `GET /api/ai/questions/examples` | Active session; `{notice,questions:[string],geminiEnabled:boolean}` under data, synthetic examples and active mode, no-store. |
 | `GET /ai/questions` | Active session; small example selector, unchecked notice acknowledgement, textContent rendering and current source links. No browser conversation storage. |
 
 ```json
@@ -183,11 +185,13 @@ Additional safe error codes: 400 `AI_TOOL_INPUT_INVALID`, 429 `AI_TOOL_LIMIT`, 4
 }
 ```
 
-answerType is STRUCTURED, DOCUMENT or UNANSWERABLE. STRUCTURED contains only canonical synthetic EmployeeView values: employeeId, displayName, departmentCode, jobTitle, companyEmail, extensionNo. The server constructs exact facts; no Provider call is made. DOCUMENT contains one Source `{documentId,versionId,fragmentId,title,url}` with server-created same-origin `/api/documents/{documentId}/versions/{versionId}/fragments/{fragmentId}` URL; that existing route reauthorizes every access. Answer text is a server prefix plus a validated current excerpt, never arbitrary model prose. UNANSWERABLE has empty arrays and a fixed non-disclosing message. Unknown/unreviewed questions, absent/multiple/retired/unauthorized/non-exportable evidence, changed grants/version/content and invalid model citations do not produce facts or sources.
+answerType is STRUCTURED, DOCUMENT or UNANSWERABLE. STRUCTURED contains current directory DB EmployeeView values: employeeId, displayName, departmentCode, jobTitle, companyEmail, extensionNo. The server constructs exact facts; no Provider call is made. DOCUMENT contains one Source `{documentId,versionId,fragmentId,title,url}` with server-created same-origin `/api/documents/{documentId}/versions/{versionId}/fragments/{fragmentId}` URL; that existing route reauthorizes every access. Answer text is a server prefix plus a validated current excerpt, never arbitrary model prose. UNANSWERABLE has empty arrays and a fixed non-disclosing message. Unknown/unreviewed questions, absent/multiple/retired/unauthorized/non-exportable evidence, changed grants/version/content and invalid model citations do not produce facts or sources.
 
-At most 2048 input bytes and 200 question Unicode code points; no blank/control-character text, duplicate keys/trailing JSON or unknown functional fields. Known identity claims are ignored, never authoritative. Only exact reviewed examples plus canonical `<synthetic employee name> 연락처` are processed; `출장비 담당자` uses the server-reviewed 정산 duty mapping. Arbitrary question input is not sent to any classifier. The notice explicitly warns that a question itself may be sent to Google and prohibits actual business/personal/confidential input. The UI confirmation is an informational step; the service uses the reviewed-intent policy and current ACL/classification for authorization. No extra consent field is part of this POST contract.
+At most 2048 input bytes and 200 question Unicode code points; no blank/control-character text, duplicate keys/trailing JSON or unknown functional fields. Known identity claims are ignored, never authoritative. Exact reviewed document/task examples and bounded `<employee name> 연락처` syntax are processed. The contact syntax also accepts polite request suffixes such as `가상인사02 연락처 알려줘` and `가상인사02의 연락처를 알려주세요?`; the employee name is still matched exactly against the current directory. `출장비 담당자` uses the server-reviewed 정산 duty mapping. Contact and task facts stay server-side and are never sent to Gemini. Arbitrary question input is not sent to any classifier. The notice warns that document questions may be sent to Google and prohibits actual business/personal/confidential material. The UI confirmation is informational; the service uses reviewed intent and current ACL/classification for authorization. No extra consent field is part of this POST contract.
 
-Questions share five requests/rolling minute and one active run per session with previewTools. Maximum eight stages/four reads/one Provider call, ten-second stage checks, at most 200 excerpt code points and min(configured,256) generated tokens. Source and identity are rechecked after generation. Live generation requires all existing explicit gemini-live gates and is forbidden in test/local-mock/oracle-it. previewTools stays Mock-only. No history, streaming, query/answer persistence or model write tools.
+Questions share five requests/rolling minute and one active run per session with previewTools. Maximum eight stages/four reads/one Provider call, ten-second stage checks. Source and identity are rechecked before response. Live generation requires all existing explicit gemini-live gates and is forbidden in ordinary tests and oracle-it. previewTools stays Mock-only. No history, streaming, query/answer persistence or model write tools.
+
+**현재 질문 API (2026-12-01)** 로그인·CSRF가 필요한 `POST /api/ai/questions`에서 Gemini 또는 Mock 계획으로 현재 세션의 조직·문서 서비스를 조회한다. 실 모델은 허용된 합성 질문에 대해 `{kind,query,fields}`를 반환한다. 개인 내선만 요청하면 `structuredFacts`는 `[{"extensionNo":"2102"}]`이고 회사 이메일만 요청하면 해당 키만 남는다. 팀 이름·내선 요청에는 직원 한 명당 두 필드가 담긴다. 일반 연락처 카드는 기존 6필드 형식을 사용한다. 우리 팀은 서버 세션에서 결정하며 클라이언트가 보낸 부서는 무시한다. 직원 미발견·동명이인·미지원 휴대전화는 빈 배열과 안내 문구를, 문서 권한 거부는 기존 비공개 응답을 반환한다.
 
 Additional safe errors are 400 `AI_QUESTION_INPUT_INVALID` and 429 `AI_ORCHESTRATION_LIMIT`; shared `AI_TOOL_LIMIT`, `AI_AUDIT_UNAVAILABLE` and STEP 12 sanitized Provider errors remain. In particular upstream 429 becomes 429, unavailable/forbidden becomes 503 and timeout becomes 504, without upstream body/header/key/cause. These errors do not alter chat REST/STOMP contracts. Audit contains only fixed actor/model/type/outcome/count/latency metadata. See ai-question-orchestration.md for the exact outbound and race boundary. The transient approved answer DTO is the explicit question API output, not raw conversation echo.
 
@@ -223,3 +227,17 @@ The repackaged local-mock server was also checked over actual loopback HTTP for 
 ## Consolidated local settings (2026-11-10)
 
 2026-11-10 local runtime configuration: Oracle connection and AI activation properties are read from `bans_chatbot/.env`; HTTP routes and response shapes are unchanged.
+
+## 2026-12-01 일반 연락처 계획 호환
+
+`emp002 연락처좀 알려줘`는 EMP-002로 정상 해석된다. Gemini가 일반 연락처의 fields를 EMAIL/EXTENSION으로 명시한 경우 기존 빈 배열 계약과 불일치해 응답을 거절하던 경로를 수정했다. 개인 일반 연락처는 허용된 필드의 명시도 수락하며, 이메일 등 특정 항목 질문의 필드 검증은 유지한다. 대상 사번 정규화 안내를 Provider prompt에 추가했다. 관련 오프라인 92건 PASS, 실패·오류·건너뜀 0. 실 Gemini 원문은 보관하지 않으므로 사용자 개별 실패의 실제 계획 내용은 미확인이다.
+
+## 2026-12-01 자연어 표현 확장
+
+실 Gemini 경로는 합성 직원·부서·업무를 지칭하는 질문에 대해 오타·동의어·어순을 모델이 해석한다. 모델의 kind/query/fields를 고정 문장 파서와 대조하던 제한을 제거했다. 허용된 조회 종류, 필드 enum, 입력 길이, 바인드 파라미터, 현재 세션·ACL 및 조회 결과 재확인은 서버에서 검사한다. 일반 연락처와 특정 필드의 응답은 모델 계획을 적용한다. Mock은 기존 로컬 문구 경로다. 실 모델에 전달되는 표현 범위가 넓어졌으므로 가상 데이터만 질문해야 한다. 이번 실 Gemini 호출과 오타별 Oracle 통합 검증은 NOT_RUN이며, 모델 대역을 통한 오타·동의어 경로를 회귀 테스트한다.
+
+## 2026-12-01 Gemini SQL 생성과 결과 답변
+
+기존 POST /api/ai/questions 응답 봉투는 유지한다. 실 Gemini/Oracle 직원 질문에서는 내부 모델 계약이 `{mode,sql,parameters,documentQuery}`이며 mode는 ONE/MANY/DOCUMENT/NONE이다. 서버가 검증한 SQL로 읽은 합성 결과를 두 번째 모델 호출에 전달하고 `{answer}`의 한국어 답변을 반환한다. structuredFacts에는 SQL로 실제 선택한 기존 EmployeeView 대응 열만 담고, 서버 내부 duty_summary/department_name은 모델 문장에 반영된다. SQL·파라미터·모델 원문 JSON은 응답에 포함하지 않는다.
+
+AI_SQL_REJECTED는 허용 문법 밖 SQL에 대한 HTTP 400이다. AI_SQL_UNAVAILABLE은 Oracle 읽기 실패, AI_SQL_RESPONSE_INVALID는 형식 위반이나 근거에 없는 연락 정보 응답으로 각각 HTTP 503이다. 실 SQL 경로에서 재조회 결과가 달라지면 모델 답변을 폐기한다. 빈 결과·단건 질문의 복수 결과는 두 번째 모델에 NOT_FOUND/AMBIGUOUS 상태로 전달한다.

@@ -32,8 +32,8 @@ public record GeminiSettings(
     }
 
     void requireLiveReady() {
-        // Flash is intentionally excluded: Google announced automatic model routing on 2026-12-01.
-        if (!"gemini".equals(provider) || !"gemini-2.5-flash-lite".equals(model)
+        // New Free Tier projects cannot generate with the legacy 2.5 model.
+        if (!"gemini".equals(provider) || !"gemini-3.5-flash-lite".equals(model)
                 || !externalTransferAcknowledged || !freeTierConfirmed) {
             throw new IllegalStateException("AI_EXTERNAL_ACTIVATION_REQUIRED");
         }

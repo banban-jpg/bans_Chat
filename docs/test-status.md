@@ -650,3 +650,84 @@ PASS: ignored `bans_chatbot/.env` exists and is excluded by `.gitignore`; Oracle
 ## Chat UI redesign (2026-11-10)
 
 2026-11-10 PASS: focused WorkbenchMockMvcTest, WorkbenchClientIntegrationTest, and ChatMockMvcTest (6 tests, 0 failures). PASS: Node JavaScript syntax check, Oracle package, live 8080 login, chat-room GET, and delivery of the new HTML/CSS/JS. BLOCKED: visual browser screenshot because the browser access host was unavailable.
+
+## 2026-11-17 Gemini Free Tier 실연결
+
+- **PASS:** 새 Free Tier 키로 Google `models/gemini-2.5-flash-lite`와 `models/gemini-3.5-flash-lite` 메타데이터 조회 HTTP 200. 두 모델 모두 `generateContent`를 광고했다. 키 값은 출력하지 않았다.
+- **FAIL → 수정:** 첫 실호출은 새 키에 포함된 마침표를 로컬 형식 검사가 거부해 Google로 전송되지 않았다. Google이 실제로 수락한 문자만 검사에 추가하고 오프라인 회귀 테스트를 다시 실행했다.
+- **FAIL (기존 모델):** 2.5 Flash-Lite 생성은 Java Provider와 직접 REST 모두 HTTP 404 `NOT_FOUND`. Google 공식 신규 프로젝트 모델 안내에 맞춰 3.5 Flash-Lite를 선택했다.
+- **PASS:** 3.5 Flash-Lite 직접 REST 생성 HTTP 200, 후보 1개, `STOP`, 비어 있지 않은 텍스트. 앱의 `GeminiLiveSmokeIT`도 가상 인사말 1건으로 **1 test / 0 failures / 0 errors / 0 skipped**, 원문 출력 없이 통과했다.
+- **PASS:** `GeminiGroundedLiveSmokeIT`가 검토된 가상 문서 질문과 짧은 가상 문서 조각을 실제 Gemini Provider에 전송했다. **1 test / 0 failures / 0 errors / 0 skipped**이며 `evidenceId=S1` 및 정확한 인용 JSON 계약을 확인했다. 키·질문·응답 원문을 출력하지 않았다.
+- **PASS:** 변경 후 오프라인 Gemini Provider 대상 테스트 43건, 실패·오류·건너뜀 0. Oracle 프로필 실행 JAR 빌드 성공(패키징 테스트는 건너뜀). `oracle,gemini-live` 앱이 127.0.0.1:8080에서 시작됐고 `/api/health` HTTP 200, 미인증 AI 예시 API HTTP 401을 확인했다.
+- **NOT_RUN:** 인증된 브라우저에서 문서 질문을 보내는 전체 화면 흐름. 해당 단계에는 사용자 계정 로그인이 필요하다.
+
+## 2026-11-17 AI 질문 DB/실 Gemini 복구
+
+- **FAIL → PASS:** `연차 신청 절차`가 Oracle `ManagedDocumentMapper.versions`의 `AS number` 예약어 별칭 때문에 ORA-00923으로 실패했다. `AS "number"`로 수정 후 실제 Oracle `DocumentSearchServiceOracleIT` 통과.
+- **FAIL → PASS:** 실 Gemini가 문서 인용 JSON을 배열 1건으로 반환해 서버가 `UNANSWERABLE`로 차단했다. 고정 객체 `responseJsonSchema`를 요청에 추가한 뒤 실제 Oracle 근거 + Gemini `AiQuestionLiveOracleIT` 1건 통과. 원문과 키는 출력하지 않았다.
+- **PASS:** 직원 연락처와 담당자 경로에서 합성 fixture 필터를 제거했다. 새 DB 직원 연락처를 조회하고 Provider 호출이 없음을 확인한 오프라인 테스트 포함 66건 통과.
+- **PASS:** 실제 Oracle `AiQuestionOracleIT`와 `DocumentSearchServiceOracleIT` 2건 통과. EMP-002 로그인 HTTP 200, `연차 신청 절차` HTTP 200 `DOCUMENT`, `가상인사02 연락처` HTTP 200 `STRUCTURED`; 앱은 `oracle,gemini-live`로 8080 실행 중.
+- **NOT_RUN:** 브라우저 화면에서 클릭하는 시각적 확인.
+
+## 2026-11-17 AI 대화형 화면
+
+- **PASS:** `node --check`로 워크벤치 클라이언트와 브라우저 시나리오 스크립트 문법 확인.
+- **PASS:** `AiQuestionMockMvcTest` 11건, `WorkbenchClientIntegrationTest` 1건, `WorkbenchMockMvcTest` 4건. 새 대화 DOM 및 기존 API/세션 흐름을 확인했다.
+- **BLOCKED:** 실제 브라우저에서 말풍선 배치와 모바일 화면의 시각적 확인. Computer Use 브라우저 접근 호스트가 사용 불가였고 기존 Chrome CDP 렌더러 제한도 별도 기록을 따른다. 서버 HTML/정적 자산 HTTP 확인은 PASS다.
+
+## 2026-11-17 기본 IDE 실행의 JDBC 드라이버 수정
+
+- **FAIL → PASS:** 프로필 인자 없는 `mvnw -o -DskipTests spring-boot:run`이 `target/classes`에서 `ORACLE_JDBC_DRIVER_MISSING`으로 종료됨을 재현했다. Maven `oracle` 기본 활성화와 Spring 기본 `oracle,gemini-live` 적용 후 동일 명령으로 Oracle DataSource 연결 확인과 127.0.0.1:8080 정상 기동을 확인했다.
+- **PASS:** `/api/health` HTTP 200 `UP`, 메인 화면 HTTP 200. 일반 Surefire **297건, 실패 0, 오류 0, 건너뜀 3**. 테스트는 `test` 프로필을 사용해 실제 Oracle/Gemini를 호출하지 않았다.
+- **BLOCKED:** Eclipse의 Maven 클래스패스 새로고침과 Java Application 재실행은 UI 접근 시간이 초과되어 직접 확인하지 못했다. Maven 클래스패스 기반 `target/classes` 실행은 PASS다.
+
+## 2026-11-17 문서 화면 개선
+
+- **PASS:** `node --check`로 UI 스크립트 문법 확인. `WorkbenchMockMvcTest` 4건 통과. 정적 자산 검사와 서버 API 흐름을 확인했다.
+- **PASS:** 실제 Chrome `WorkbenchBrowserTest` 1건에서 문서 초안 작성, 검토자에게 읽기·승인 권한 부여, 검토 요청, 승인, 검색, 본문 열람, XSS 차단, 권한 오류와 다른 화면의 기존 흐름까지 통과했다. 데스크톱 검색·관리 화면과 모바일 관리 화면 캡처를 확인했다. 테스트는 `test,fixture-test` 프로필이며 Oracle/Gemini 실호출은 0회다.
+- **FAIL → PASS:** 초기 Chrome 실행의 로컬 디버깅 연결 시간 초과는 재실행으로 해결됐다. 이후 `WAIT_room`은 채팅 제목에 직원 코드가 표시된다고 가정한 테스트 오류였고, 코드가 표시되는 보조 설명을 검사하도록 수정해 전체 테스트가 통과했다.
+
+## 2026-11-17 연락처 질문 표현 확장
+
+- **PASS:** `QuestionPolicyTest`, `AiQuestionServiceTest`, `AiQuestionMockMvcTest` 총 42건, 실패·오류·건너뜀 0. `가상인사02 연락처 알려줘`가 `STRUCTURED`로 반환되고 회사 이메일·내선은 직원 조회 결과에서 가져오며 Provider 호출은 0회다. 미검토 덧붙임 문장은 계속 거부된다.
+- **PASS:** 명시적 `-Poracle,oracle-it`의 `AiQuestionOracleIT` 1건. 같은 문장으로 실제 Oracle 직원 행을 조회해 `EMP-002`와 회사 이메일을 확인했다. 이 테스트는 외부 Gemini 호출을 하지 않는다.
+- **FAIL → PASS:** 첫 Oracle 시도는 `.env`의 Gemini 활성화 설정이 테스트 보호 조건과 충돌해 `AI_LIVE_PROFILE_REQUIRED`로 시작 실패했다. 실행 명령의 `bans.ai.provider=mock`으로 테스트에만 제공자를 지정한 뒤 통과했다. 저장된 `.env`는 수정하지 않았다.
+- **NOT_RUN:** 변경 후 8080의 실제 HTTP UI 확인. 서버는 이전 요청에 따라 닫힌 상태이며, 이번 검증은 MockMvc HTTP 계약과 Oracle 서비스 통합 테스트로 나눠 수행했다.
+
+## 2026-11-17 Gemini 의도 분류와 권한 내 DB 조회
+
+- **PASS:** 일반 Surefire 298건, 실패 0, 오류 0, 설정상 건너뜀 3. 기존 outbound 보안 회귀 테스트를 질문만 Gemini에 전송하고 DB 내용은 전송하지 않는 새 계약으로 갱신했다.
+- **PASS:** 실제 Gemini 1회 호출에서 `가상인사 01 연락처`가 CONTACT/정규화된 직원명 계획으로 반환됐다. 키와 질문·응답 원문은 로그에 출력하지 않았다.
+- **PASS:** 명시적 Oracle `AiQuestionOracleIT` 2건. 새 직원 코드 조회 및 현재 문서 ACL 조회를 실제 Oracle로 검증했다. 이 테스트의 Provider는 가짜 계획이며 외부 호출이 없다.
+- **FAIL → PASS:** 임시 18080의 첫 전체 경로에서 직원 연락처는 `STRUCTURED`였고 문서는 모델 검색어와 Oracle 제목 불일치로 `UNANSWERABLE`였다. 연차/휴가 신청 표현을 `휴가 신청`으로 정규화한 뒤 재실행해 EMP-002 로그인, `가상인사 01 연락처 알려줘` → `STRUCTURED`/EMP-001, `연차 신청 절차 알려줘` → `DOCUMENT`/출처 1건을 확인했다. 임시 서버는 테스트 뒤 종료했다.
+- **NOT_RUN:** 브라우저 시각 검사. 8080은 이전 요청에 따라 닫힌 상태다.
+
+## 2026-12-01 AI 직원·팀 조회
+
+- **FAIL → PASS** 11월 작업 트리에 새 MockMvc 사례를 적용해 개인·팀·담당자 질문 실패를 재현했다. 최종 `mvnw.cmd -o clean test` 308건 중 305 PASS, 3 SKIPPED, 실패·오류 0. 질문 API 21건 PASS. 세션 부서 위조 입력 무시, 퇴사자 제외, 동명이인·누락·휴대전화 안내, 필드 단위 응답을 확인했다. 합성 질문 어순 변경과 모델의 과도한 필드 요청 거부는 대체 Planner로 검증했다. `node --check` PASS.
+- **BLOCKED** 명시적 `oracle,oracle-it`의 `AiQuestionOracleIT` 2건은 DataSource 초기화 오류로 SQL 단언에 도달하지 못했다. Oracle 설치는 확인했으며 리스너 시작 후 재시도해도 `ORACLE_26AI_UNAVAILABLE`였다. 종료 시 리스너는 기존 Stopped 상태였다.
+- **NOT_RUN** 이번 변경에 대한 실 Gemini 호출 및 실제 브라우저 클릭.
+
+## 2026-12-01 localhost 8080 복구
+
+PASS: Oracle 접속 주소의 이전 IP를 localhost로 수정하고 LOCAL_LISTENER를 loopback으로 고정했다. FREEPDB1 READY 확인, Oracle 실행 JAR 빌드 PASS. 실제 localhost:8080/ 및 127.0.0.1:8080/api/health HTTP 200. 명시적 oracle,oracle-it AiQuestionOracleIT 2건 PASS, 실패·오류·건너뜀 0. Gemini는 Mock으로 통합 검증했으며 실제 Gemini 호출은 0회. 서버는 실행 중이다.
+
+## 2026-12-01 일반 연락처 계획 호환
+
+`emp002 연락처좀 알려줘`는 EMP-002로 정상 해석된다. Gemini가 일반 연락처의 fields를 EMAIL/EXTENSION으로 명시한 경우 기존 빈 배열 계약과 불일치해 응답을 거절하던 경로를 수정했다. 개인 일반 연락처는 허용된 필드의 명시도 수락하며, 이메일 등 특정 항목 질문의 필드 검증은 유지한다. 대상 사번 정규화 안내를 Provider prompt에 추가했다. 관련 오프라인 92건 PASS, 실패·오류·건너뜀 0. 실 Gemini 원문은 보관하지 않으므로 사용자 개별 실패의 실제 계획 내용은 미확인이다.
+
+## 2026-12-01 자연어 표현 확장
+
+실 Gemini 경로는 합성 직원·부서·업무를 지칭하는 질문에 대해 오타·동의어·어순을 모델이 해석한다. 모델의 kind/query/fields를 고정 문장 파서와 대조하던 제한을 제거했다. 허용된 조회 종류, 필드 enum, 입력 길이, 바인드 파라미터, 현재 세션·ACL 및 조회 결과 재확인은 서버에서 검사한다. 일반 연락처와 특정 필드의 응답은 모델 계획을 적용한다. Mock은 기존 로컬 문구 경로다. 실 모델에 전달되는 표현 범위가 넓어졌으므로 가상 데이터만 질문해야 한다. 이번 실 Gemini 호출과 오타별 Oracle 통합 검증은 NOT_RUN이며, 모델 대역을 통한 오타·동의어 경로를 회귀 테스트한다.
+
+PASS: 관련 오프라인 테스트 99건, 실패·오류·건너뜀 0. Oracle 실행 JAR 패키징 PASS. 실 Gemini 오타 해석 정확도는 NOT_RUN.
+
+## 2026-12-01 Gemini SQL 생성과 결과 답변
+
+- **PASS** 전체 일반 테스트 317건 중 314 PASS, 3 SKIPPED, 실패·오류 0. 일반 테스트는 Oracle/Gemini 호출 0회다.
+- **PASS** 명시적 Oracle 통합 DirectorySqlOracleIT 3건. 모델 형태 SELECT의 사번 조회·내 부서·업무 LIKE·바인드 주입·미인증 차단을 실제 Oracle로 확인했다.
+- **PASS** 명시적 AiSqlQuestionLiveOracleIT 1건. 저장된 전송/무료 등급 활성화를 확인한 후 합성 오타 질문 1건을 실제 Gemini에 보냈다. SQL 생성 1회와 결과 가공 1회, 실제 Oracle 내선 응답, 감사 providerCalls=2를 확인했다. 키·모델 원문은 출력하지 않았다.
+- **PASS** 새 API/SQL 검증 오프라인 7건은 실행 전 위험 SQL 거절, 두 모델 호출 순서, 조회 결과를 모델에 전달, 허구 연락처 거절, 응답 중 데이터 변경 시 폐기를 검증했다.
+- **NOT_RUN** 새 흐름의 실제 브라우저 클릭과 실 Gemini 팀 목록·담당자 답변. Oracle SELECT 자체의 팀·담당자 조회는 PASS다.
+
+PASS (최종 실행). 추가 연락처 값 검증과 전송 고지 반영 후 질문/SQL API·Workbench 29건 PASS 및 Oracle JAR 패키징 PASS. 8080 재시작 후 실제 HTTP 로그인 200, 합성 이메일 질문 200/STRUCTURED 및 현재 회사 이메일 포함을 원문 출력 없이 확인했다. 상태 API 200. 테스트 세션은 로그아웃했고 서버는 실행 중이다. 이 HTTP 질문은 실제 Gemini SQL 생성·답변 생성 2회를 사용했다.

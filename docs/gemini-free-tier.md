@@ -9,13 +9,13 @@ STEP 18 재확인(2026-11-04): 공식 가격·지원 지역·프로젝트 한도
 | 항목 | 공식 확인 내용 / 이 프로젝트의 결정 |
 |---|---|
 | 서비스 | Google Gemini **Developer API**만 대상으로 한다. Vertex AI, 다른 공급자, 유료 모델 자동 전환은 구현하지 않는다. |
-| 무료 티어 | [공식 가격표](https://aistudio.google.com/docs/pricing#gemini-2.5-flash-lite)는 `gemini-2.5-flash-lite`의 Standard 입력·출력 무료 항목과 서비스 개선을 위한 데이터 이용을 표시한다. 유료 프로젝트에서도 같은 모델 ID를 사용할 수 있으므로 ID만으로 무료 여부를 판단할 수 없다. |
+| 무료 티어 | [공식 가격표](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite)는 `gemini-3.5-flash-lite`의 Standard 입력·출력 무료 항목과 서비스 개선을 위한 데이터 이용을 표시한다. 프로젝트 결제 등급은 모델 ID만으로 판단할 수 없다. |
 | 최초 후보 `gemini-2.5-flash` | [공식 폐기 안내](https://aistudio.google.com/docs/deprecations#gemini-2.5-flash-models)에 폐기 및 2026-12-01 이후 다른 모델로 자동 라우팅되는 일정이 있다. 이번 허용 목록에서 제외한다. |
-| 검토 후보 `gemini-2.5-flash-lite` | 같은 공식 안내에는 폐기되지 않았다고 명시돼 있다. 단, 2.5 모델 접근은 과거 이용 이력이 있는 사용자로 제한된다는 안내도 있으므로 **신규 계정의 접근 가능 여부는 미검증**이다. 앱은 이 정확한 ID만 허용하고 기본 모델 값은 비워 둔다. 다른 ID를 추측하거나 자동 선택하지 않는다. |
+| 선택 모델 `gemini-3.5-flash-lite` | [공식 모델 안내](https://ai.google.dev/gemini-api/docs/models)는 신규 프로젝트에 최신 모델을 권장한다. 새 Free Tier 키에서 2.5 모델의 메타데이터 조회는 성공했지만 생성 요청은 404였고, 3.5 Flash-Lite는 생성 HTTP 200을 확인했다. 앱은 검증된 이 ID만 허용한다. |
 | 한국 | [지원 지역](https://aistudio.google.com/docs/available-regions)에 South Korea가 포함된다. 계정·연령·서비스 약관 요건은 별도다. 실제 프로젝트 접근 성공 여부는 NOT_RUN이다. |
 | 한도 확인 | [공식 한도 설명](https://aistudio.google.com/docs/rate-limits)과 [AI Studio의 프로젝트별 활성 한도 화면](https://aistudio.google.com/rate-limit?timeRange=last-28-days)에서 선택한 프로젝트·모델의 RPM/TPM/RPD와 Free 티어를 확인한다. 프로젝트 단위 한도이며 RPD는 미국 태평양 자정에 초기화된다. 로그인한 프로젝트를 확인하지 않았으므로 공급자 할당량 숫자를 확정하지 않는다. |
 
-실제 사용 전 운영자가 가격·폐기 공지·모델 접근·무료 프로젝트 여부·남은 한도를 다시 확인해야 한다. 결제 연결 프로젝트로 전환하거나 과금 한도를 올리는 절차는 제공하지 않는다. `free-tier-confirmed`는 운영자의 확인 표시이며 Google 결제 상태를 자동 검증하는 기능이 아니다.
+실제 사용 전 운영자가 가격·폐기 공지·모델 접근·프로젝트 무료 등급·남은 한도를 다시 확인해야 한다. `free-tier-confirmed`는 운영자의 확인 표시이며 Google 결제 상태를 자동 검증하는 기능이 아니다.
 
 ## SDK 우선 평가와 실제 구현 선택
 
@@ -38,7 +38,7 @@ STEP 03 `AiDisclosurePolicy`와 `QuestionSafetyReview`, STEP 11의 검색/출처
 | 설정 | 기본값 / 제한 |
 |---|---|
 | `bans.ai.provider` | `mock`; 키 유무만으로 실 Provider가 켜지지 않는다. |
-| `bans.ai.model` | 빈 값. 실 Provider에서 정확히 `gemini-2.5-flash-lite`를 명시해야 한다. |
+| `bans.ai.model` | 빈 값. 실 Provider에서 정확히 `gemini-3.5-flash-lite`를 명시해야 한다. |
 | `bans.ai.external-transfer-acknowledged` | `false`; 합성·비민감 입력 및 질문의 외부 전송 고지를 확인한 후만 true. |
 | `bans.ai.free-tier-confirmed` | `false`; 프로젝트 무료 티어·모델·한도 확인 후만 true. |
 | `GOOGLE_API_KEY` | 실 모드에서만 읽는다. Git 제외 `bans_chatbot/.env`에 저장하며 명령 인자·공유 파일에 키를 붙이지 않는다. `.env.example`은 자동 로드되지 않는다. |
@@ -95,4 +95,10 @@ $env:BANS_GEMINI_TRANSFER_ACKNOWLEDGED = 'YES'
 
 실제 키는 Git 제외 파일 `bans_chatbot/.env`의 `GOOGLE_API_KEY=` 뒤에 저장한다. 이 파일은 Oracle 프로필이 모듈 작업 디렉터리에서 자동 읽는다. `.env.example`에는 실제 키를 쓰지 않는다. 기본 `bans.ai.provider=mock`에서는 키가 있어도 외부 호출이 없다.
 
-실제 Gemini를 켜려면 본인의 프로젝트 무료 티어, 모델 접근과 외부 전송 조건을 확인한 뒤 같은 `.env`에서 `bans.ai.provider=gemini`, `bans.ai.model=gemini-2.5-flash-lite`, `bans.ai.external-transfer-acknowledged=true`, `bans.ai.free-tier-confirmed=true`로 지정한다. 기존 서버를 종료하고 `./scripts/local.ps1 -Action run`으로 다시 시작한다. 스크립트는 `gemini` 설정일 때 `oracle,gemini-live` 프로필을 선택한다. 키와 조건이 없거나 잘못되면 시작에 실패한다. 자유 입력 AI 채팅은 구현되어 있지 않고 검토된 가상 질문만 처리한다.
+실제 Gemini를 켜려면 본인의 프로젝트 무료 등급, 모델 접근과 외부 전송 조건을 확인한 뒤 같은 `.env`에서 `bans.ai.provider=gemini`, `bans.ai.model=gemini-3.5-flash-lite`, `bans.ai.external-transfer-acknowledged=true`, `bans.ai.free-tier-confirmed=true`로 지정한다. 기존 서버를 종료하고 `./scripts/local.ps1 -Action run`으로 다시 시작한다. 스크립트는 `gemini` 설정일 때 `oracle,gemini-live` 프로필을 선택한다. 키와 조건이 없거나 잘못되면 시작에 실패한다. 자유 입력 AI 채팅은 구현되어 있지 않고 검토된 가상 질문만 처리한다.
+
+2026-11-17 실검증: 사용자가 Free Tier를 확인한 키로 3.5 Flash-Lite `generateContent` HTTP 200, 앱 Provider의 가상 인사말 1건, 가상 문서 인용 JSON 1건 성공을 확인했다. 새 프로젝트의 기존 2.5 Flash-Lite 생성은 HTTP 404였다. 실제 응답 원문과 키는 출력하거나 저장하지 않았다. Oracle+Gemini 앱은 8080에서 시작되고 공개 상태 API는 200이다. 인증된 문서 질문 UI는 별도로 확인해야 한다. 가상 문서 경로만 다시 실험하려면 별도 승인 게이트를 설정한 후 `-Pgemini-smoke -Dtest=GeminiGroundedLiveSmokeIT test`를 사용한다.
+
+## 2026-12-01 Gemini SQL 생성과 결과 답변
+
+직원 질문은 SQL 생성과 결과 답변 생성에 각각 Gemini를 호출한다. 기본 requests-per-minute=2, requests-per-day=20은 모델 요청 수이므로 정상 질문 기준 분당 1건·하루 최대 10건이다. 외부로 전송되는 내용에 현재 Oracle에서 읽은 허용된 합성 직원 값이 추가됐다. UI 고지를 갱신했다. 실제 개인정보가 있는 행과 canonical 합성 항목에서 변경된 행은 제외한다. 실 모델과 Oracle을 연결한 오타 질문 1건의 두 단계 호출은 PASS다.

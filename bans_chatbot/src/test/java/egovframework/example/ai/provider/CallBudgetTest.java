@@ -14,7 +14,7 @@ class CallBudgetTest {
         @Override public Clock withZone(ZoneId zone) { return this; }
     }
     static GeminiSettings settings(int minute, int day, Duration timeout) {
-        return new GeminiSettings("gemini", "gemini-2.5-flash-lite", true, true,
+        return new GeminiSettings("gemini", "gemini-3.5-flash-lite", true, true,
                 64, 1, minute, day, Duration.ofMillis(100), timeout);
     }
     @Test void countsAttemptsAndResetsMinuteAndPacificDayWithoutSleeping() {

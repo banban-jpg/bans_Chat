@@ -197,6 +197,7 @@
 		</profile>
 		<profile>
 			<id>oracle</id>
+			<activation><activeByDefault>true</activeByDefault></activation>
 			<dependencies>
 				<dependency>
 					<groupId>com.oracle.database.jdbc</groupId>

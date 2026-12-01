@@ -72,4 +72,8 @@ Default application profile is now `oracle`; `scripts/local.ps1 -Action build` i
 
 실제 키는 Git 제외 파일 `bans_chatbot/.env`의 `GOOGLE_API_KEY=` 뒤에 저장한다. 이 파일은 Oracle 프로필이 모듈 작업 디렉터리에서 자동 읽는다. `.env.example`에는 실제 키를 쓰지 않는다. 기본 `bans.ai.provider=mock`에서는 키가 있어도 외부 호출이 없다.
 
-실제 Gemini를 켜려면 본인의 프로젝트 무료 티어, 모델 접근과 외부 전송 조건을 확인한 뒤 같은 `.env`에서 `bans.ai.provider=gemini`, `bans.ai.model=gemini-2.5-flash-lite`, `bans.ai.external-transfer-acknowledged=true`, `bans.ai.free-tier-confirmed=true`로 지정한다. 기존 서버를 종료하고 `./scripts/local.ps1 -Action run`으로 다시 시작한다. 스크립트는 `gemini` 설정일 때 `oracle,gemini-live` 프로필을 선택한다. 키와 조건이 없거나 잘못되면 시작에 실패한다. 자유 입력 AI 채팅은 구현되어 있지 않고 검토된 가상 질문만 처리한다.
+실제 Gemini를 켜려면 본인의 프로젝트 무료 티어, 모델 접근과 외부 전송 조건을 확인한 뒤 같은 `.env`에서 `bans.ai.provider=gemini`, `bans.ai.model=gemini-3.5-flash-lite`, `bans.ai.external-transfer-acknowledged=true`, `bans.ai.free-tier-confirmed=true`로 지정한다. 기존 서버를 종료하고 `./scripts/local.ps1 -Action run`으로 다시 시작한다. 스크립트는 `gemini` 설정일 때 `oracle,gemini-live` 프로필을 선택한다. 키와 조건이 없거나 잘못되면 시작에 실패한다. 대화형 입력 화면에서도 서버가 허용한 질문 형식만 답한다.
+
+## 2026-11-17 Eclipse와 기본 실행
+
+기본 Maven `oracle` 프로필이 Oracle JDBC 드라이버를 제공한다. `bans_chatbot`을 Eclipse에서 **Maven > Update Project**로 갱신한 뒤 `EgovBootApplication`을 실행한다. 기본 Spring 프로필은 `oracle,gemini-live`이며 Git 제외 `bans_chatbot/.env`의 DB 설정과, 실 Gemini를 선택한 경우 키·무료 등급·외부 전송 확인 설정을 읽는다. HTTP는 127.0.0.1:8080에만 바인딩한다. `gemini-live` 프로필이 있어도 `bans.ai.provider=mock`이면 외부 호출은 없다. 저장된 실 모델은 현재 `gemini-3.5-flash-lite`다.

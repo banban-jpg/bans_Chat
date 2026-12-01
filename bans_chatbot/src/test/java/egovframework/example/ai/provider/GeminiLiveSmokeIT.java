@@ -19,7 +19,7 @@ class GeminiLiveSmokeIT {
         Assumptions.assumeTrue("YES".equals(System.getenv("BANS_GEMINI_TRANSFER_ACKNOWLEDGED")), "External transfer acknowledgement required");
         String key = System.getenv("GOOGLE_API_KEY");
         Assumptions.assumeTrue(key != null && !key.isBlank(), "Environment key required");
-        var settings = new GeminiSettings("gemini", "gemini-2.5-flash-lite", true, true, 64, 1, 1, 1,
+        var settings = new GeminiSettings("gemini", "gemini-3.5-flash-lite", true, true, 256, 1, 1, 1,
                 Duration.ofSeconds(3), Duration.ofSeconds(10));
         try (var provider = new GeminiProvider(settings, key, Clock.systemUTC())) {
             var result = provider.chat(ProviderConfigurationTest.actor(), ChatProvider.SyntheticPrompt.HELLO_KO);
